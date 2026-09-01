@@ -211,7 +211,7 @@ async function obtenerCupon(mail) {
 
 /* ─────────────── Chequeo desde el navegador ─────────────── */
 
-async function diagnostico(res) {
+async function diagnostico(res, probar) {
   const lineas = [];
   const faltan = ["SHOPIFY_STORE_DOMAIN", "SHOPIFY_CLIENT_ID", "SHOPIFY_CLIENT_SECRET", "BIG3_SALT", "BIG3_VARIANT_IDS"]
     .filter((k) => !process.env[k]);
@@ -227,9 +227,7 @@ async function diagnostico(res) {
   try {
     await obtenerToken();
     lineas.push("✅ Shopify entregó el token.");
-    lineas.push("   Alcances concedidos: " + (tokenCache.scope || "(vacío)"));
-    if (!/write_discounts/.test(tokenCache.scope)) lineas.push("❌ Falta el alcance write_discounts.");
-    if (!/read_discounts/.test(tokenCache.scope)) lineas.push("❌ Falta el alcance read_discounts.");
+    lineas.push("   (alcances declarados: " + (tokenCache.scope || "(vacío)") + ")");
   } catch (e) {
     lineas.push("❌ " + e.message);
     return sendText(res, lineas.join("\n"));
@@ -240,12 +238,41 @@ async function diagnostico(res) {
     lineas.push("✅ Conectado a: " + d.shop.name + " (" + d.shop.myshopifyDomain + ")");
   } catch (e) {
     lineas.push("❌ No pude consultar la tienda: " + e.message);
+    return sendText(res, lineas.join("\n"));
+  }
+
+  // Lectura real de descuentos. No importa qué diga la lista de alcances:
+  // lo único que vale es si Shopify deja leer.
+  try {
+    await shopify(Q_BUSCAR, { code: "BIG3" });
+    lineas.push("✅ Puedo LEER descuentos.");
+  } catch (e) {
+    lineas.push("❌ No puedo leer descuentos: " + e.message);
+    lineas.push("   → hay que agregar read_discounts en una versión nueva de la app.");
+    return sendText(res, lineas.join("\n"));
   }
 
   const n = String(process.env.BIG3_VARIANT_IDS || "").split(",").filter(Boolean).length;
   lineas.push("✅ Variantes alcanzadas por el descuento: " + n);
-  lineas.push("");
-  lineas.push("Si todo tiene ✅, está listo.");
+
+  if (!probar) {
+    lineas.push("");
+    lineas.push("Falta probar la escritura. Abrí esta misma dirección agregando  ?probar=1");
+    lineas.push("Eso crea UN cupón de prueba (mail test@misastros.com) que vence en 24 h.");
+    return sendText(res, lineas.join("\n"));
+  }
+
+  try {
+    const c = await obtenerCupon("test@misastros.com");
+    lineas.push("✅ Puedo CREAR descuentos. Cupón de prueba: " + c.code);
+    lineas.push("   vence: " + c.expiresAt + " · " + c.percent + "% · usado: " + (c.used ? "sí" : "no"));
+    lineas.push("");
+    lineas.push("🎉 Está todo listo. Avisale a Claude.");
+  } catch (e) {
+    lineas.push("❌ No puedo crear descuentos: " + e.message);
+    lineas.push("   → hay que agregar write_discounts en una versión nueva de la app.");
+  }
+
   return sendText(res, lineas.join("\n"));
 }
 
@@ -259,7 +286,7 @@ module.exports = async (req, res) => {
     res.statusCode = 204;
     return res.end();
   }
-  if (req.method === "GET") return diagnostico(res);
+  if (req.method === "GET") return diagnostico(res, /[?&]probar=1/.test(req.url || ""));
   if (req.method !== "POST") {
     return sendJson(res, 405, { ok: false, error: "Use POST" });
   }
