@@ -36,6 +36,20 @@ const ORIGENES_CUPON = new Set([
   "https://www.misastrosargentina.com",
 ]);
 
+// Klaviyo: una cuenta por tienda. Estos dominios usan la cuenta internacional.
+const ORIGENES_INTL = new Set([
+  "https://misastros.com",
+  "https://www.misastros.com",
+  "https://jauxxx-v4.myshopify.com",
+]);
+
+function klaviyoKeyDe(origin) {
+  if (ORIGENES_INTL.has(origin)) {
+    return process.env.KLAVIYO_PRIVATE_KEY_INTL || null;
+  }
+  return process.env.KLAVIYO_PRIVATE_KEY || null;
+}
+
 const KLAVIYO_REVISION = "2024-10-15";
 const SHOPIFY_API_VERSION = process.env.SHOPIFY_API_VERSION || "2026-01";
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin O/0/I/1
@@ -216,7 +230,8 @@ async function diagnostico(res, probar) {
   const faltan = ["SHOPIFY_STORE_DOMAIN", "SHOPIFY_CLIENT_ID", "SHOPIFY_CLIENT_SECRET", "BIG3_SALT", "BIG3_VARIANT_IDS"]
     .filter((k) => !process.env[k]);
 
-  lineas.push(process.env.KLAVIYO_PRIVATE_KEY ? "✅ Klaviyo sigue configurado." : "❌ Falta KLAVIYO_PRIVATE_KEY.");
+  lineas.push(process.env.KLAVIYO_PRIVATE_KEY ? "✅ Klaviyo Argentina configurado." : "❌ Falta KLAVIYO_PRIVATE_KEY.");
+  lineas.push(process.env.KLAVIYO_PRIVATE_KEY_INTL ? "✅ Klaviyo internacional configurado." : "⚠️ Falta KLAVIYO_PRIVATE_KEY_INTL (la tienda internacional no va a guardar mails).");
 
   if (faltan.length) {
     lineas.push("❌ Faltan variables en Vercel: " + faltan.join(", "));
@@ -291,9 +306,14 @@ module.exports = async (req, res) => {
     return sendJson(res, 405, { ok: false, error: "Use POST" });
   }
 
-  const privateKey = process.env.KLAVIYO_PRIVATE_KEY;
+  const privateKey = klaviyoKeyDe(origin);
   if (!privateKey) {
-    return sendJson(res, 500, { ok: false, error: "Falta KLAVIYO_PRIVATE_KEY" });
+    return sendJson(res, 500, {
+      ok: false,
+      error: ORIGENES_INTL.has(origin)
+        ? "Falta KLAVIYO_PRIVATE_KEY_INTL"
+        : "Falta KLAVIYO_PRIVATE_KEY",
+    });
   }
 
   let body = {};
