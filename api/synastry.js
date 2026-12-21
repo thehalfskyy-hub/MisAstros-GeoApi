@@ -8,11 +8,13 @@
 // mismo terminado en "pareja" (como vienen las propiedades de Shopify), o bien
 //   a: { nombre, fecha, hora, lugar }, b: { nombre, fecha, hora, lugar }
 // Para pruebas, a y b aceptan lat, lon y tzone para no llamar a OpenCage y Google.
+// salida: "rueda" devuelve la página de la rueda doble en SVG (también por GET con trello_text en la URL).
 
 import {
   extractFromText, parseDate, parseHour, httpError, resolvePlace,
   julianDayUT, computeChart, chartRows, houseOf, signOf, fmtDeg, fmtOrb, sheetBatch, padRows, lugarCorto
 } from './_astro-core.js';
+import { biRuedaPageSvg } from './_rueda.js';
 
 const LABELS_A = {
   nombre: 'Nombre',
@@ -96,17 +98,30 @@ async function buildPerson(p, label) {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Usá POST.' });
+  if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ ok: false, error: 'Usá POST o GET.' });
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    // GET con los mismos campos en la URL (lo usa Make para bajar la rueda como archivo).
+    const body = req.method === 'GET'
+      ? { ...(req.query || {}) }
+      : (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}));
     const inA = { ...(body.trello_text ? extractFromText(body.trello_text, LABELS_A) : {}), ...(body.a || {}) };
     const inB = { ...(body.trello_text ? extractFromText(body.trello_text, LABELS_B) : {}), ...(body.b || {}) };
 
     const [A, B] = await Promise.all([buildPerson(inA, 'persona 1'), buildPerson(inB, 'pareja')]);
+
+    // salida "rueda": devuelve la página de la rueda doble (SVG) en lugar de los datos.
+    if ((body.salida || '') === 'rueda') {
+      const primero = n => String(n || '').trim().split(/\s+/)[0] || '';
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', 'inline; filename="rueda-sinastria.svg"');
+      return res.end(biRuedaPageSvg(A.chart, B.chart, { nombreA: primero(A.nombre) || 'Persona 1', nombreB: primero(B.nombre) || 'Persona 2' }));
+    }
 
     // Aspectos de A hacia B
     const aspectos = [];
