@@ -274,3 +274,22 @@ export function chartRows(chart, fmt = fmtDeg) {
   const houseRows = chart.cusps.map((c, i) => [`${i + 1}:`, `${signOf(c)}${ANGLE_TAG[i + 1] || ''}`, fmt(c)]);
   return { planetRows, pointRows, houseRows };
 }
+
+// Arma el cuerpo de values:batchUpdate de Google Sheets para escribir todos los
+// rangos de una vez: Make lo manda tal cual con "Make an API Call".
+// RAW: se escribe el texto tal cual ("22,2546"), sin que Sheets lo convierta.
+export function sheetBatch(sheet, hoja) {
+  const tab = `'${String(hoja || '').replace(/'/g, "''")}'`;
+  const data = Object.entries(sheet).map(([range, v]) => ({
+    range: `${tab}!${range}`,
+    values: Array.isArray(v) ? v.map(r => (Array.isArray(r) ? r : [r])) : [[v]]
+  }));
+  return JSON.stringify({ valueInputOption: 'RAW', data });
+}
+
+// Rellena una lista de filas de una columna hasta n filas (para borrar lo viejo).
+export function padRows(rows, n) {
+  const out = rows.slice(0, n).map(r => (Array.isArray(r) ? r : [r]));
+  while (out.length < n) out.push(['']);
+  return out;
+}

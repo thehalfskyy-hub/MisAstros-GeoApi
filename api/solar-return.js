@@ -12,7 +12,7 @@ import sweph from 'sweph';
 import {
   extractFromText, parseDate, parseHour, httpError, resolvePlace, googleTimeZone,
   julianDayUT, jdToUtcParts, computeChart, chartRows, houseOf, signOf,
-  fmtDeg, fmtComa
+  fmtDeg, fmtComa, sheetBatch
 } from './_astro-core.js';
 
 const LABELS = {
@@ -114,6 +114,23 @@ export default async function handler(req, res) {
     const horaSheet = `${time.hour}:${pad2(time.min)}`;
     const anioSheet = /\d{4}\s*-\s*\d{4}/.test(anioRaw) ? anioRaw.replace(/\s/g, '') : `${rsYear}-${rsYear + 1}`;
 
+    const sheet = {
+      C2: fechaSheet,
+      C4: horaSheet,
+      C6: lugarNac,
+      J4: nombre,
+      'E2:I11': n.planetRows,
+      'E13:I17': n.pointRows,
+      'E18:G29': n.houseRows,
+      C34: anioSheet,
+      C38: lugarRs,
+      'E34:I43': r.planetRows,
+      'E45:I49': r.pointRows,
+      'E50:G61': r.houseRows,
+      'N67:O78': rsEnNatal
+    };
+    if (body.orden) sheet.J2 = String(body.orden);
+
     return res.status(200).json({
       ok: true,
       nombre,
@@ -139,21 +156,9 @@ export default async function handler(req, res) {
         ascendente: `${signOf(rs.asc)} ${fmtDeg(rs.asc)}`
       },
       // Rangos de la pestaña "uno", listos para escribir tal cual.
-      sheet: {
-        C2: fechaSheet,
-        C4: horaSheet,
-        C6: lugarNac,
-        J4: nombre,
-        'E2:I11': n.planetRows,
-        'E13:I17': n.pointRows,
-        'E18:G29': n.houseRows,
-        C34: anioSheet,
-        C38: lugarRs,
-        'E34:I43': r.planetRows,
-        'E45:I49': r.pointRows,
-        'E50:G61': r.houseRows,
-        'N67:O78': rsEnNatal
-      },
+      sheet,
+      // Cuerpo para Google Sheets values:batchUpdate (pestaña "hoja", por defecto "uno").
+      sheet_batch_json: sheetBatch(sheet, body.hoja || 'uno'),
       // Lo mismo en texto, por si se quiere pasar directo a GPT.
       texto: {
         natal: [...n.planetRows, ...n.pointRows].map(x => x.join(' ')).join('\n') + '\n' + n.houseRows.map(x => x.join(' ')).join('\n'),

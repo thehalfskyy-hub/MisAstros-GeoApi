@@ -11,7 +11,7 @@
 
 import {
   extractFromText, parseDate, parseHour, httpError, resolvePlace,
-  julianDayUT, computeChart, chartRows, houseOf, signOf, norm360, fmtDeg, fmtOrb
+  julianDayUT, computeChart, chartRows, houseOf, signOf, fmtDeg, fmtOrb, sheetBatch, padRows
 } from './_astro-core.js';
 
 const LABELS_A = {
@@ -144,23 +144,29 @@ export default async function handler(req, res) {
       ascendente: `${signOf(chart.asc)} ${fmtDeg(chart.asc)}`
     });
 
+    const sheet = {
+      C2: A.fecha, C4: A.hora, C6: A.lugar, J4: A.nombre,
+      'E2:I11': rowsA.planetRows,
+      'E13:I17': rowsA.pointRows,
+      'E18:G18': [rowsA.houseRows[0]],
+      C24: B.fecha, C26: B.hora, C28: B.lugar, J24: B.nombre,
+      'E24:I33': rowsB.planetRows,
+      'E35:I39': rowsB.pointRows,
+      'E40:G40': [rowsB.houseRows[0]],
+      // Se rellenan con vacío hasta el final para borrar lo de la sinastría anterior.
+      'E45:E110': padRows(aspectos.map(x => [x.texto]), 66),
+      'L45:L100': padRows([...casasAenB, '', ...casasBenA].map(x => [x]), 56)
+    };
+    if (body.orden) sheet.J2 = String(body.orden);
+
     return res.status(200).json({
       ok: true,
       a: strip(A),
       b: strip(B),
       // Rangos de "Hoja 1", listos para escribir tal cual.
-      sheet: {
-        C2: A.fecha, C4: A.hora, C6: A.lugar, J4: A.nombre,
-        'E2:I11': rowsA.planetRows,
-        'E13:I17': rowsA.pointRows,
-        'E18:G18': [rowsA.houseRows[0]],
-        C24: B.fecha, C26: B.hora, C28: B.lugar, J24: B.nombre,
-        'E24:I33': rowsB.planetRows,
-        'E35:I39': rowsB.pointRows,
-        'E40:G40': [rowsB.houseRows[0]],
-        aspectos: aspectos.map(x => [x.texto]),
-        casas: [...casasAenB.map(x => [x]), [''], ...casasBenA.map(x => [x])]
-      },
+      sheet,
+      // Cuerpo para Google Sheets values:batchUpdate (pestaña "hoja", por defecto "Hoja 1").
+      sheet_batch_json: sheetBatch(sheet, body.hoja || 'Hoja 1'),
       aspectos,
       texto: {
         aspectos: aspectos.map(x => x.texto).join('\n'),
