@@ -169,7 +169,14 @@ export async function resolvePlace({ place, lat, lon, tzone, date, time }) {
     geo = { lat: Number(lat), lon: Number(lon), formatted: place || '' };
   } else {
     if (!place) throw httpError(400, 'Falta el lugar.');
-    geo = await ocGeocode(place);
+    try {
+      geo = await ocGeocode(place);
+    } catch (e) {
+      // Si no lo encuentra (ej. "Rocha, Departamento de Rocha, Uruguay"), reintenta con la versión corta.
+      const corto = lugarCorto(place);
+      if (e.status !== 400 || !corto || corto === place) throw e;
+      geo = await ocGeocode(corto);
+    }
   }
 
   let tz = null;
