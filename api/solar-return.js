@@ -6,6 +6,7 @@
 // POST JSON. Se puede mandar el texto de la tarjeta de Trello (trello_text) o los campos sueltos:
 //   nombre, fecha_nacimiento (AAAA-MM-DD), hora_nacimiento (HH:mm), lugar_nacimiento,
 //   anio_rs ("2026-2027" o 2026), lugar_rs (si falta, se usa el lugar de nacimiento).
+//   salida: "rueda" devuelve la página de la rueda en SVG (también ?salida=rueda).
 // Para pruebas: lat/lon/tzone del nacimiento y lat_rs/lon_rs evitan llamar a OpenCage y Google.
 
 import sweph from 'sweph';
@@ -14,6 +15,7 @@ import {
   julianDayUT, jdToUtcParts, computeChart, chartRows, houseOf, signOf,
   fmtDeg, fmtComa, sheetBatch
 } from './_astro-core.js';
+import { ruedaPageSvg } from './_rueda.js';
 
 const LABELS = {
   nombre: 'Nombre',
@@ -89,6 +91,16 @@ export default async function handler(req, res) {
     // Lugar de la revolución
     const rsPlace = await resolvePlace({ place: lugarRs, lat: body.lat_rs ?? (lugarRs === lugarNac ? body.lat : undefined), lon: body.lon_rs ?? (lugarRs === lugarNac ? body.lon : undefined), tzone: '' });
     const rs = computeChart(jdRs, rsPlace.lat, rsPlace.lon);
+
+    // salida "rueda": devuelve la página de la rueda (SVG) en lugar de los datos.
+    const salida = body.salida || (req.query && req.query.salida) || '';
+    if (salida === 'rueda') {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', 'inline; filename="rueda-revolucion.svg"');
+      return res.end(ruedaPageSvg(rs));
+    }
 
     let rsLocal = '';
     try {
