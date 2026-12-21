@@ -11,7 +11,7 @@
 
 import {
   extractFromText, parseDate, parseHour, httpError, resolvePlace,
-  julianDayUT, computeChart, chartRows, houseOf, signOf, fmtDeg, fmtOrb, sheetBatch, padRows
+  julianDayUT, computeChart, chartRows, houseOf, signOf, fmtDeg, fmtOrb, sheetBatch, padRows, lugarCorto
 } from './_astro-core.js';
 
 const LABELS_A = {
@@ -145,11 +145,11 @@ export default async function handler(req, res) {
     });
 
     const sheet = {
-      C2: A.fecha, C4: A.hora, C6: A.lugar, J4: A.nombre,
+      C2: A.fecha, C4: A.hora, C6: lugarCorto(A.lugar), J4: A.nombre,
       'E2:I11': rowsA.planetRows,
       'E13:I17': rowsA.pointRows,
       'E18:G18': [rowsA.houseRows[0]],
-      C24: B.fecha, C26: B.hora, C28: B.lugar, J24: B.nombre,
+      C24: B.fecha, C26: B.hora, C28: lugarCorto(B.lugar), J24: B.nombre,
       'E24:I33': rowsB.planetRows,
       'E35:I39': rowsB.pointRows,
       'E40:G40': [rowsB.houseRows[0]],

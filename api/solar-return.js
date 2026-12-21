@@ -13,7 +13,7 @@ import sweph from 'sweph';
 import {
   extractFromText, parseDate, parseHour, httpError, resolvePlace, googleTimeZone,
   julianDayUT, jdToUtcParts, computeChart, chartRows, houseOf, signOf,
-  fmtDeg, fmtComa, sheetBatch
+  fmtDeg, fmtComa, sheetBatch, lugarCorto
 } from './_astro-core.js';
 import { ruedaPageSvg } from './_rueda.js';
 
@@ -132,13 +132,13 @@ export default async function handler(req, res) {
     const sheet = {
       C2: fechaSheet,
       C4: horaSheet,
-      C6: lugarNac,
+      C6: lugarCorto(lugarNac),
       J4: nombre,
       'E2:I11': n.planetRows,
       'E13:I17': n.pointRows,
       'E18:G29': n.houseRows,
       C34: anioSheet,
-      C38: lugarRs,
+      C38: lugarCorto(lugarRs),
       'E34:I43': r.planetRows,
       'E45:I49': r.pointRows,
       'E50:G61': r.houseRows,

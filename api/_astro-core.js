@@ -293,3 +293,15 @@ export function padRows(rows, n) {
   while (out.length < n) out.push(['']);
   return out;
 }
+
+// Acorta un lugar para que entre en la página de datos:
+// "Departamento Godoy Cruz, Provincia de Mendoza, Argentina" -> "Godoy Cruz, Mendoza, Argentina".
+export function lugarCorto(raw, max = 34) {
+  const quitar = /^(departamento( de)?|provincia( de)?|municipio( de)?|partido( de)?|estado( de)?|regi[oó]n( de)?|comuna( de)?|distrito( de)?|condado( de)?|ciudad( de)?)\s+/i;
+  let partes = String(raw || '').split(',').map(p => p.trim().replace(quitar, '').trim()).filter(Boolean);
+  partes = partes.filter((p, i) => i === 0 || p.toLowerCase() !== partes[i - 1].toLowerCase());
+  if (partes.length > 3) partes = [partes[0], ...partes.slice(-2)];
+  let s = partes.join(', ');
+  if (s.length > max && partes.length > 2) s = `${partes[0]}, ${partes[partes.length - 1]}`;
+  return s || String(raw || '');
+}

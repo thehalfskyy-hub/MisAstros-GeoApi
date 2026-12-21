@@ -186,12 +186,12 @@ export function ruedaPageSvg(chart, { titulo = '' } = {}) {
     out += text('mono', String(i + 1), 6.2, nx, ny, { anchor: 'middle', fill: COLORS.soft, middleY: true });
   });
 
-  // Etiquetas ASC y MC
+  // Etiquetas ASC y MC: pegadas al anillo de signos, al costado del eje, para no tapar planetas
   {
-    const [ax, ay] = polar(cx, cy, R1 - 14, theta(asc));
-    out += text('mono', 'ASC', 6.2, ax, ay - 4, { anchor: 'middle', middleY: false });
-    const [mx, my] = polar(cx, cy, R1 - 12, theta(chart.mc));
-    out += text('mono', 'MC', 6.2, mx + 7, my + 2, { anchor: 'start' });
+    const [ax, ay] = polar(cx, cy, R1 - 9, theta(asc) - 3.2);
+    out += text('mono', 'ASC', 6.2, ax, ay, { anchor: 'middle', middleY: true });
+    const [mx, my] = polar(cx, cy, R1 - 9, theta(chart.mc) - 3.2);
+    out += text('mono', 'MC', 6.2, mx, my, { anchor: 'middle', middleY: true });
   }
 
   // Planetas y puntos
