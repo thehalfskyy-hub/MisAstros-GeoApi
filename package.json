@@ -1,8 +1,4 @@
 {
-  "engines": {
-    "node": "20.x"
-  },
-  "dependencies": {
-    "sweph": "latest"
-  }
+  "engines": { "node": "24.x" },
+  "dependencies": { "sweph": "latest" }
 }
