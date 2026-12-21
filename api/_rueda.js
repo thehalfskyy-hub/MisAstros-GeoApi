@@ -163,7 +163,7 @@ export function ruedaPageSvg(chart, { titulo = '' } = {}) {
     let rot = 90 - th;
     const thn = norm360(th);
     if (thn > 180 && thn < 360) rot += 180;
-    out += text('mono', SIGNOS_ES[i], 6.4, tx, ty, { anchor: 'middle', spacing: 1.3, rotate: rot, middleY: true });
+    out += text('mono', SIGNOS_ES[i], 7.8, tx, ty, { anchor: 'middle', spacing: 1.2, rotate: rot, middleY: true });
   }
 
   // Marcas de grados cada 5° sobre el anillo interior
