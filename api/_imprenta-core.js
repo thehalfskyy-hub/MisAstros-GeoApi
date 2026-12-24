@@ -108,3 +108,52 @@ function marcaVertical(page, x, off, H, D, M) {
   linea(page, x, off - D, x, off - D - largo);
   linea(page, x, off + H + D, x, off + H + D + largo);
 }
+
+/**
+ * Arma la tapa completa para imprenta: contratapa + lomo (imagen fija) + frente
+ * (una pagina del PDF digital, normalmente la 1, que ya tiene el nombre).
+ * @param {Uint8Array} frenteBytes PDF digital
+ * @param {Uint8Array} fondoJpg imagen de contratapa+lomo con demasia izq/arriba/abajo
+ *        (cubre desde el borde de demasia izquierdo hasta el borde derecho del lomo)
+ * @param {object} o  lomo (mm, 8.39), paginaTapa (1), demasia (3), margen (7.41), ancho/alto de una cara (165 x 233)
+ */
+export async function prepararTapa(frenteBytes, fondoJpg, o = {}) {
+  const lomoMm = Number(o.lomo) || 8.39;
+  const caraW = (Number(o.anchoCara) || 165) * MM, H = (Number(o.alto) || 233) * MM;
+  const D = (o.demasia == null ? 3 : Number(o.demasia)) * MM;
+  const M = (o.margen == null ? 7.41 : Number(o.margen)) * MM;
+  const L = lomoMm * MM;
+  const W = caraW * 2 + L, off = D + M;
+  const pw = W + 2 * off, ph = H + 2 * off;
+
+  const src = await PDFDocument.load(frenteBytes, { ignoreEncryption: true, updateMetadata: false });
+  const pi = Math.max(0, Math.min(src.getPageCount() - 1, (Number(o.paginaTapa) || 1) - 1));
+  const out = await PDFDocument.create();
+  const [ep] = await out.embedPdf(src, [pi]);
+  const img = await out.embedJpg(fondoJpg);
+  const page = out.addPage([pw, ph]);
+
+  // Contratapa + lomo: de borde de demasia izquierdo hasta el borde derecho del lomo.
+  const fx = M, fy = M, fw = D + caraW + L, fh = H + 2 * D;
+  page.drawImage(img, { x: fx, y: fy, width: fw, height: fh });
+
+  // Frente: demasia arriba/abajo/derecha con la pagina agrandada, encima la pagina exacta.
+  const x0 = off + caraW + L;                 // corte izquierdo del frente (borde del lomo)
+  const bx = x0, by = M, bw = caraW + D, bh = H + 2 * D;
+  const s = Math.max(bw / ep.width, bh / ep.height);
+  const cw = ep.width * s, chh = ep.height * s;
+  page.pushOperators(pushGraphicsState(), rectangle(bx, by, bw, bh), clip(), endPath());
+  page.drawPage(ep, { x: bx, y: by + (bh - chh) / 2, width: cw, height: chh });
+  page.pushOperators(popGraphicsState());
+  page.pushOperators(pushGraphicsState(), rectangle(x0, off, caraW, H), clip(), endPath());
+  page.drawPage(ep, { x: x0, y: off, width: caraW, height: H });
+  page.pushOperators(popGraphicsState());
+
+  marcasCorte(page, off, W, H, D, M);
+  for (const x of [off + caraW, off + caraW + L]) marcaVertical(page, x, off, H, D, M);
+  page.setBleedBox(M, M, W + 2 * D, H + 2 * D);
+  page.setTrimBox(off, off, W, H);
+  out.setTitle(o.titulo || 'Tapa');
+  out.setProducer('Mis Astros imprenta');
+  return out.save({ useObjectStreams: true });
+}
