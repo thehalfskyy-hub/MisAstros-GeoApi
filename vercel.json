@@ -1,6 +1,12 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/imprenta",
+      "destination": "/api/chart-proxy?__fn=imprenta"
+    }
+  ],
   "functions": {
-    "api/imprenta.js": {
+    "api/chart-proxy.js": {
       "maxDuration": 60
     }
   }

@@ -1,4 +1,4 @@
-// api/imprenta.js
+// api/_imprenta.js (se llama via /api/imprenta -> chart-proxy, ver vercel.json)
 // Prepara un PDF para imprenta (Bibliomanager): demasia de 3 mm, marcas de corte,
 // TrimBox/BleedBox, como el PDF que se exportaba desde InDesign.
 //
