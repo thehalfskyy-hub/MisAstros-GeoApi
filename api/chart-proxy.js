@@ -3,7 +3,8 @@ module.exports = async (req, res) => {
   // /api/imprenta se reescribe aca (vercel.json) para no pasar el limite de 12 funciones del plan Hobby
   if (req.query && req.query.__fn === 'imprenta') {
     const m = await import('./_imprenta.js');
-    return m.default(req, res);
+    const fn = typeof m.default === 'function' ? m.default : (m.default && m.default.default) || m.handler;
+    return fn(req, res);
   }
   try {
     const u = (req.query && req.query.u) || (req.url.split('?u=')[1] || '');
